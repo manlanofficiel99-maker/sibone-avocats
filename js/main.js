@@ -209,7 +209,9 @@
       if (demande) return;
       demande = true;
       import('./balance3d.js').then(function (m) {
-        monde = m.creer(toile, { mobile: innerWidth < 800, perdu: renoncer });
+        monde = m.creer(toile, { mobile: innerWidth < 800, libre: function () {
+          return (s.querySelector('.domaines-tete').getBoundingClientRect().top - grille.getBoundingClientRect().top) / grille.clientHeight;
+        }, perdu: renoncer });
         toile.classList.add('prete');
         monde.marche(visible && !document.hidden);
         lire();
