@@ -242,6 +242,40 @@ ul,ol{list-style:none}
 }
 .chapeau.grand{font:600 clamp(1.5rem,1.1rem + 1.3vw,2.3rem)/1.22 var(--titre)}
 
+/* Balance en 3D : le texte suit les plateaux (classe posée par main.js si WebGL répond) */
+.en3d.justice{height:440svh;padding:0;background:#1e110c;color:#f3ebe3}
+.en3d .domaines-grille{position:sticky;top:0;isolation:isolate;overflow:hidden;width:100%;max-width:none;height:100svh;margin:0;padding:5.5rem max(var(--marge),calc((100% - var(--page))/2)) 4rem;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.82fr);grid-template-rows:auto auto auto;align-content:center;gap:0 4rem;background:radial-gradient(60rem 42rem at 27% 46%,#5a3520 0,#341d13 42%,#1e110c 78%)}
+.balance3d{position:absolute;inset:0;z-index:-1;width:100%;height:100%;opacity:0;transition:opacity 1.2s}
+.balance3d.prete{opacity:1}
+.en3d .balance{display:none}
+.en3d .domaines-tete,.en3d .domaines,.en3d .jauge{grid-column:2;display:block;min-width:0}
+.en3d .domaines-tete h2{color:#cdbdb0;font-size:clamp(1.3rem,1rem + .9vw,1.9rem);font-weight:600}
+.en3d .domaines{display:grid;margin-top:clamp(.8rem,3svh,1.8rem)}
+.en3d .domaine{grid-area:1/1;display:block;padding:0;background:none;color:inherit;pointer-events:none}
+.en3d .domaine.ici{pointer-events:auto}
+.en3d .domaine::before,.en3d .domaine::after{display:none}
+.en3d .domaine h3{font-size:clamp(2.1rem,1.2rem + 3.6vw,5rem);line-height:1;color:var(--laiton)}
+.en3d .domaine p{margin-top:clamp(.6rem,2svh,1.2rem);max-width:30rem;font-size:clamp(1rem,.95rem + .3vw,1.3rem)}
+.en3d .domaine svg{display:block;margin-top:clamp(.6rem,2svh,1.4rem);color:var(--laiton)}
+.en3d .domaine>*,.anim .en3d.justice .domaines .domaine>*{opacity:0;translate:0 2.2rem;transition:opacity .35s,translate .6s var(--sortie)}
+.en3d .domaine.passe>*{translate:0 -2.2rem}
+.en3d .domaine.ici>*,.anim .en3d.justice .domaines .domaine.ici>*{opacity:1;translate:0 0;transition-duration:.7s,.9s}
+.en3d .domaine.ici>*:nth-child(2){transition-delay:.08s}.en3d .domaine.ici>*:nth-child(3){transition-delay:.16s}
+.en3d .domaine a:focus-visible::after{outline-color:var(--laiton);outline-offset:4px}
+.jauge{display:none}
+.en3d .jauge{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.6rem;max-width:22rem;margin-top:clamp(1rem,4svh,2.6rem)}
+.jauge i{--p:0;height:2px;background:linear-gradient(var(--laiton),var(--laiton)) 0/calc(var(--p)*100%) 100% no-repeat rgb(227 198 138/.24)}
+@media(max-width:60rem) and (max-aspect-ratio:27/20){
+  .en3d .domaines-grille{grid-template-columns:minmax(0,1fr);align-content:end;padding:4.5rem var(--marge) 1.8rem;background:radial-gradient(34rem 30rem at 50% 30%,#5a3520 0,#341d13 45%,#1e110c 82%)}
+  .en3d .domaines-tete,.en3d .domaines,.en3d .jauge{grid-column:1}
+  .en3d .jauge{max-width:none}
+}
+@media(max-height:30rem){
+  .en3d .domaines-grille{padding-block:4.2rem .8rem}
+  .en3d .domaine svg{display:none}
+  .en3d .domaine h3{font-size:1.9rem}
+}
+
 /* Enseigne du pied de page */
 .pied{container-type:inline-size}
 .enseigne{max-width:none;margin-top:1.6rem;font:700 min(11.8cqw,10.5rem)/.95 var(--titre);white-space:nowrap;text-align:center;overflow:hidden;color:transparent;background:linear-gradient(100deg,#5a4028 0 38%,#f3dba6 50%,#5a4028 62% 100%) 50% 0/260% 100%;-webkit-background-clip:text;background-clip:text}
@@ -304,16 +338,25 @@ ul,ol{list-style:none}
   ::view-transition-new(root){animation:rideau .6s var(--sortie) both}
 
   /* Titres : les mots montent l'un après l'autre */
-  h1 .mot>span{animation:monter .95s var(--sortie) backwards}
-  h1 .mot:nth-child(2)>span{animation-delay:.07s}h1 .mot:nth-child(3)>span{animation-delay:.14s}
-  h1 .mot:nth-child(4)>span{animation-delay:.21s}h1 .mot:nth-child(5)>span{animation-delay:.28s}
-  h1 .mot:nth-child(6)>span{animation-delay:.35s}
-  .ouverture p,.ouverture .actions{animation:apparaitre .9s var(--sortie) .5s backwards}
-  .ouverture .actions{animation-delay:.62s}
+  h1 .mot>span{animation:monter .95s var(--sortie) var(--depart,0s) backwards}
+  h1 .mot:nth-child(2)>span{animation-delay:calc(var(--depart,0s) + .07s)}h1 .mot:nth-child(3)>span{animation-delay:calc(var(--depart,0s) + .14s)}
+  h1 .mot:nth-child(4)>span{animation-delay:calc(var(--depart,0s) + .21s)}h1 .mot:nth-child(5)>span{animation-delay:calc(var(--depart,0s) + .28s)}
+  h1 .mot:nth-child(6)>span{animation-delay:calc(var(--depart,0s) + .35s)}
+  .ouverture p,.ouverture .actions{animation:apparaitre .9s var(--sortie) calc(var(--depart,0s) + .5s) backwards}
+  .ouverture .actions{animation-delay:calc(var(--depart,0s) + .62s)}
 
   /* Le lustre s'allume */
-  .ouverture-photo img{animation:allumer 2.1s .25s backwards,recul 3s var(--sortie) backwards}
-  .ouverture-photo::after{animation:halo 2.1s .25s backwards}
+  .ouverture-photo img{animation:allumer 2.1s calc(var(--depart,0s) + .25s) backwards,recul 3s var(--sortie) var(--depart,0s) backwards}
+  .ouverture-photo::after{animation:halo 2.1s calc(var(--depart,0s) + .25s) backwards}
+
+  /* Première arrivée : les portes du cabinet s'ouvrent */
+  .portes{--depart:.7s}
+  .portes::before,.portes::after{content:"";position:fixed;z-index:100;top:0;bottom:0;width:50.1%;pointer-events:none;background:
+    linear-gradient(rgb(227 198 138/.5),rgb(227 198 138/.5)) 50% 12%/62% 1px no-repeat,linear-gradient(rgb(227 198 138/.5),rgb(227 198 138/.5)) 50% 88%/62% 1px no-repeat,
+    linear-gradient(rgb(227 198 138/.5),rgb(227 198 138/.5)) 19% 50%/1px 76% no-repeat,linear-gradient(rgb(227 198 138/.5),rgb(227 198 138/.5)) 81% 50%/1px 76% no-repeat,
+    repeating-linear-gradient(91deg,rgb(0 0 0/.1) 0 2px,transparent 2px 9px,rgb(255 220 170/.025) 9px 12px,transparent 12px 23px),linear-gradient(90deg,#2a1710,#3b2317 45%,#2a1710)}
+  .portes::before{left:0;border-right:2px solid var(--laiton);animation:porte-g 1.35s cubic-bezier(.76,0,.2,1) .3s both}
+  .portes::after{right:0;border-left:2px solid var(--laiton);animation:porte-d 1.35s cubic-bezier(.76,0,.2,1) .3s both}
 
   /* La balance du logo oscille à l'arrivée et au survol */
   .fleau{transform-origin:24px 11px;animation:osciller 2.2s ease-out .3s}
@@ -373,6 +416,8 @@ ul,ol{list-style:none}
     .parcours li::before{animation:pastille linear both;animation-timeline:view();animation-range:cover 18% cover 34%}
   }
 }
+@keyframes porte-g{to{transform:translateX(-101%);visibility:hidden}}
+@keyframes porte-d{to{transform:translateX(101%);visibility:hidden}}
 @keyframes lustrer{from{background-position:100% 0}to{background-position:22% 0}}
 @keyframes sortir{to{transform:translateY(4rem);opacity:.15}}
 @keyframes rideau{from{clip-path:inset(100% 0 0 0)}to{clip-path:inset(0)}}

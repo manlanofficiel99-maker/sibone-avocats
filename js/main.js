@@ -5,7 +5,16 @@
   racine.classList.add('js');
   if (!calme && 'IntersectionObserver' in window) racine.classList.add('anim');
 
+  // Première arrivée sur l'accueil : deux portes de bois s'ouvrent (une seule fois par visite).
+  try {
+    if (racine.classList.contains('anim') && /\/(index\.html)?$/.test(location.pathname) && !location.hash && !sessionStorage.getItem('entre')) {
+      racine.classList.add('portes');
+      sessionStorage.setItem('entre', '1');
+    }
+  } catch (e) { /* stockage refusé : pas de portes */ }
+
   document.addEventListener('DOMContentLoaded', function () {
+    if (racine.classList.contains('anim')) justice();
     menu();
     etatOuverture();
     carte();
@@ -59,7 +68,7 @@
       entrees.forEach(function (x) { if (x.isIntersecting) genants.add(x.target); else genants.delete(x.target); });
       b.classList.toggle('visible', genants.size === 0);
     });
-    document.querySelectorAll('.ouverture .actions, .titre-page, .visite, .plaque, .formulaire, .pret, .carte, main .pile > .btn, .pied').forEach(function (x) { obs.observe(x); });
+    document.querySelectorAll('.ouverture .actions, .titre-page, .en3d, .visite, .plaque, .formulaire, .pret, .carte, main .pile > .btn, .pied').forEach(function (x) { obs.observe(x); });
   }
 
   function revelations() {
@@ -150,6 +159,88 @@
     });
   }
 
+  // Balance en 3D : le défilement charge les plateaux, un domaine après l'autre.
+  // Sans WebGL ou en économie de données, la section garde sa présentation simple.
+  function justice() {
+    var s = document.querySelector('.justice');
+    var reseau = navigator.connection || {};
+    if (!s || reseau.saveData || /2g/.test(reseau.effectiveType || '')) return;
+    try {
+      var essai = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true });
+      if (!essai) return;
+      var fin = essai.getExtension('WEBGL_lose_context');
+      if (fin) fin.loseContext();
+    } catch (e) { return; }
+    var grille = s.querySelector('.domaines-grille'), liste = s.querySelector('.domaines');
+    var domaines = Array.prototype.slice.call(s.querySelectorAll('.domaine'));
+    var toile = document.createElement('canvas');
+    toile.className = 'balance3d';
+    toile.setAttribute('aria-hidden', 'true');
+    grille.prepend(toile);
+    var jauge = document.createElement('div');
+    jauge.className = 'jauge';
+    jauge.setAttribute('aria-hidden', 'true');
+    domaines.forEach(function () { jauge.appendChild(document.createElement('i')); });
+    liste.after(jauge);
+    s.classList.add('en3d');
+    var monde = null, visible = false, demande = false;
+
+    function avance() {
+      var r = s.getBoundingClientRect();
+      return Math.max(0, Math.min(1, -r.top / (r.height - innerHeight))) * 3;
+    }
+    function lire() {
+      if (!s.classList.contains('en3d')) return;
+      var v = avance(), ici = Math.min(2, Math.floor(v));
+      domaines.forEach(function (d, i) { d.classList.toggle('ici', i === ici); d.classList.toggle('passe', i < ici); });
+      Array.prototype.forEach.call(jauge.children, function (j, i) { j.style.setProperty('--p', Math.max(0, Math.min(1, v - i)).toFixed(3)); });
+      if (monde) monde.etape(s.getBoundingClientRect().top > innerHeight * 0.35 ? 0 : Math.max(0.12, v));
+    }
+    function renoncer() {
+      var dedans = s.getBoundingClientRect().top < 0 && s.getBoundingClientRect().bottom > 0;
+      if (monde) monde.marche(false);
+      monde = null;
+      s.classList.remove('en3d');
+      toile.remove();
+      jauge.remove();
+      if (dedans) s.scrollIntoView({ behavior: 'instant' });
+    }
+    function charger() {
+      if (demande) return;
+      demande = true;
+      import('./balance3d.js').then(function (m) {
+        monde = m.creer(toile, { mobile: innerWidth < 800, perdu: renoncer });
+        toile.classList.add('prete');
+        monde.marche(visible && !document.hidden);
+        lire();
+      }).catch(renoncer);
+    }
+    window.addEventListener('scroll', lire, { passive: true });
+    window.addEventListener('resize', function () { if (monde) monde.taille(); lire(); });
+    document.addEventListener('visibilitychange', function () { if (monde) monde.marche(visible && !document.hidden); });
+    new IntersectionObserver(function (e) {
+      visible = e[0].isIntersecting;
+      if (visible && window.scrollY > 40) charger();
+      if (monde) monde.marche(visible && !document.hidden);
+    }).observe(s);
+    // Chargée une fois l'ouverture jouée, pour ne pas la ralentir.
+    window.addEventListener('load', function () { setTimeout(charger, 2600); });
+    if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+      grille.addEventListener('pointermove', function (e) {
+        if (monde) monde.souris(e.clientX / innerWidth * 2 - 1, e.clientY / innerHeight * 2 - 1);
+      });
+    }
+    // Au clavier, atteindre un domaine amène la scène à son étape.
+    domaines.forEach(function (d, i) {
+      d.addEventListener('focusin', function () {
+        if (!s.classList.contains('en3d') || d.classList.contains('ici')) return;
+        var r = s.getBoundingClientRect();
+        window.scrollTo({ top: r.top + window.scrollY + (r.height - innerHeight) * (i + 0.6) / 3, behavior: 'instant' });
+      });
+    });
+    lire();
+  }
+
   // Visite : chaque photo grandit jusqu'à être traversée et découvre la pièce suivante.
   function visite() {
     var v = document.querySelector('.visite');
@@ -163,12 +254,17 @@
     v.querySelector('.visite-texte').appendChild(nom);
     v.classList.add('epinglee');
     photos.forEach(function (p, i) { p.style.zIndex = String(photos.length - i); p.style.transformOrigin = origines[i]; });
-    var attente = false;
-    function dessiner() {
+    var attente = false, total = -1, avantT = 0;
+    function dessiner(t) {
       attente = false;
       var r = v.getBoundingClientRect();
-      if (r.bottom < 0 || r.top > innerHeight) return;
-      var total = Math.max(0, Math.min(1, -r.top / (r.height - innerHeight))) * photos.length;
+      if (r.bottom < 0 || r.top > innerHeight) { total = -1; return; }
+      var but = Math.max(0, Math.min(1, -r.top / (r.height - innerHeight))) * photos.length;
+      // Léger amorti : l'image suit le défilement en glissant au lieu de sauter d'un cran de molette.
+      var dt = Math.min(0.05, Math.max(0.001, ((t || 0) - avantT) / 1000));
+      avantT = t || 0;
+      total = total < 0 || Math.abs(but - total) < 0.002 ? but : total + (but - total) * (1 - Math.exp(-dt * 9));
+      if (total !== but) demander();
       photos.forEach(function (p, i) {
         var t = i === photos.length - 1 ? 0 : Math.max(0, Math.min(1, (total - i - 0.45) / 0.55));
         var doux = t * t * (3 - 2 * t);
