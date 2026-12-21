@@ -12,7 +12,7 @@
     formulaire();
     entete();
     barre();
-    if (racine.classList.contains('anim')) { revelations(); plaques(); balance(); }
+    if (racine.classList.contains('anim')) { revelations(); plaques(); document.querySelectorAll('.balance').forEach(balance); visite(); lampes(); ouverture(); aimants(); }
   });
 
   function menu() {
@@ -59,7 +59,7 @@
       entrees.forEach(function (x) { if (x.isIntersecting) genants.add(x.target); else genants.delete(x.target); });
       b.classList.toggle('visible', genants.size === 0);
     });
-    document.querySelectorAll('.ouverture .actions, .titre-page, .plaque, .formulaire, .pret, .carte, main .pile > .btn, .pied').forEach(function (x) { obs.observe(x); });
+    document.querySelectorAll('.ouverture .actions, .titre-page, .visite, .plaque, .formulaire, .pret, .carte, main .pile > .btn, .pied').forEach(function (x) { obs.observe(x); });
   }
 
   function revelations() {
@@ -105,9 +105,7 @@
   }
 
   // Grande balance : un ressort amorti. Le défilement la bouscule, elle retrouve l'équilibre.
-  function balance() {
-    var svg = document.querySelector('.balance');
-    if (!svg) return;
+  function balance(svg) {
     var fleau = svg.querySelector('[data-fleau]');
     var g = svg.querySelector('[data-plateau="g"]'), d = svg.querySelector('[data-plateau="d"]');
     var angle = -13, vitesse = 0, cible = 0, actif = false, visible = false, dernier = 0, y = window.scrollY;
@@ -142,13 +140,135 @@
       lancer();
     }, { passive: true });
     var poids = [-9, 6, -12];
-    document.querySelectorAll('.domaine').forEach(function (ligne, n) {
+    if (svg.closest('.domaines-grille')) document.querySelectorAll('.domaine').forEach(function (ligne, n) {
       function pencher() { cible = poids[n % 3]; lancer(); }
       function lacher() { cible = 0; lancer(); }
       ligne.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') pencher(); });
       ligne.addEventListener('pointerleave', lacher);
       ligne.addEventListener('focusin', pencher);
       ligne.addEventListener('focusout', lacher);
+    });
+  }
+
+  // Visite : chaque photo grandit jusqu'à être traversée et découvre la pièce suivante.
+  function visite() {
+    var v = document.querySelector('.visite');
+    if (!v) return;
+    var photos = Array.prototype.slice.call(v.querySelectorAll('figure'));
+    var etapes = Array.prototype.slice.call(v.querySelectorAll('.visite-etapes li'));
+    var origines = ['56% 58%', '57% 56%', '76% 62%', '50% 50%'];
+    var nom = document.createElement('p');
+    nom.className = 'visite-nom';
+    nom.setAttribute('aria-hidden', 'true');
+    v.querySelector('.visite-texte').appendChild(nom);
+    v.classList.add('epinglee');
+    photos.forEach(function (p, i) { p.style.zIndex = String(photos.length - i); p.style.transformOrigin = origines[i]; });
+    var attente = false;
+    function dessiner() {
+      attente = false;
+      var r = v.getBoundingClientRect();
+      if (r.bottom < 0 || r.top > innerHeight) return;
+      var total = Math.max(0, Math.min(1, -r.top / (r.height - innerHeight))) * photos.length;
+      photos.forEach(function (p, i) {
+        var t = i === photos.length - 1 ? 0 : Math.max(0, Math.min(1, (total - i - 0.45) / 0.55));
+        var doux = t * t * (3 - 2 * t);
+        var avant = i === 0 ? 1 : Math.max(0, Math.min(1, (total - i + 0.55) / 0.55));
+        p.style.transform = 'scale(' + ((1.12 - 0.12 * avant) * (1 + doux * doux * 2.2)).toFixed(4) + ')';
+        p.style.opacity = String(1 - Math.max(0, (doux - 0.35) / 0.65));
+        p.style.visibility = doux >= 1 || total < i - 0.55 ? 'hidden' : 'visible';
+      });
+      var ici = Math.min(photos.length - 1, Math.floor(total + 0.21));
+      etapes.forEach(function (e, i) {
+        e.classList.toggle('ici', i === ici);
+        e.style.setProperty('--p', Math.max(0, Math.min(1, total - i)).toFixed(3));
+      });
+      nom.textContent = etapes[ici].textContent;
+    }
+    function demander() { if (!attente) { attente = true; requestAnimationFrame(dessiner); } }
+    window.addEventListener('scroll', demander, { passive: true });
+    window.addEventListener('resize', demander);
+    // Les photos doivent être prêtes avant d'être traversées.
+    new IntersectionObserver(function (e, o) {
+      if (!e[0].isIntersecting) return;
+      v.querySelectorAll('img').forEach(function (i) { i.loading = 'eager'; });
+      o.disconnect();
+    }, { rootMargin: '100% 0px' }).observe(v);
+    dessiner();
+  }
+
+  function lampes() {
+    document.querySelectorAll('[data-lumiere]').forEach(function (bloc) {
+      var mots = bloc.querySelectorAll('.lampe');
+      function lire() {
+        var r = bloc.getBoundingClientRect();
+        var t = (innerHeight * 0.88 - r.top) / (innerHeight * 0.38);
+        mots.forEach(function (m, i) { m.classList.toggle('lue', i < t * mots.length); });
+      }
+      window.addEventListener('scroll', lire, { passive: true });
+      lire();
+    });
+  }
+
+  // Ouverture : poussière dorée dans la lumière, et lueur sous la souris.
+  function ouverture() {
+    var zone = document.querySelector('.ouverture');
+    if (!zone) return;
+    var photo = zone.querySelector('.ouverture-photo');
+    var toile = document.createElement('canvas');
+    toile.className = 'poussiere';
+    toile.setAttribute('aria-hidden', 'true');
+    photo.appendChild(toile);
+    var x = toile.getContext('2d'), l = 0, h = 0, grains = [], visible = false, actif = false;
+    function taille() {
+      var d = Math.min(window.devicePixelRatio || 1, 1.5);
+      l = photo.clientWidth; h = photo.clientHeight;
+      toile.width = l * d; toile.height = h * d;
+      x.setTransform(d, 0, 0, d, 0, 0);
+    }
+    taille();
+    window.addEventListener('resize', taille);
+    for (var n = 0; n < 34; n++) grains.push({ x: Math.random(), y: Math.random(), r: 0.7 + Math.random() * 1.9, v: 0.1 + Math.random() * 0.25, f: Math.random() * 6.3 });
+    function pas(t) {
+      x.clearRect(0, 0, l, h);
+      var entree = Math.min(1, Math.max(0, (t - 1400) / 1800));
+      grains.forEach(function (g) {
+        g.y -= g.v / h;
+        if (g.y < -0.02) { g.y = 1.02; g.x = Math.random(); }
+        var px = g.x * l + Math.sin(t / 2600 + g.f) * 16;
+        x.globalAlpha = entree * (0.25 + 0.4 * Math.abs(Math.sin(t / 1900 + g.f)));
+        x.fillStyle = '#ffe3a6';
+        x.beginPath();
+        x.arc(px, g.y * h, g.r, 0, 6.3);
+        x.fill();
+      });
+      if (visible) requestAnimationFrame(pas); else actif = false;
+    }
+    new IntersectionObserver(function (e) {
+      visible = e[0].isIntersecting;
+      if (visible && !actif) { actif = true; requestAnimationFrame(pas); }
+    }).observe(photo);
+    if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+      var lueur = document.createElement('div');
+      lueur.className = 'lueur';
+      photo.appendChild(lueur);
+      photo.addEventListener('pointermove', function (e) {
+        var r = photo.getBoundingClientRect();
+        lueur.style.transform = 'translate(' + Math.round(e.clientX - r.left) + 'px,' + Math.round(e.clientY - r.top) + 'px)';
+        photo.classList.add('eclairee');
+      });
+      photo.addEventListener('pointerleave', function () { photo.classList.remove('eclairee'); });
+    }
+  }
+
+  // Les boutons principaux se laissent légèrement attirer par la souris.
+  function aimants() {
+    if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+    document.querySelectorAll('main .btn-plein').forEach(function (b) {
+      b.addEventListener('pointermove', function (e) {
+        var r = b.getBoundingClientRect();
+        b.style.translate = ((e.clientX - r.left - r.width / 2) * 0.12).toFixed(1) + 'px ' + ((e.clientY - r.top - r.height / 2) * 0.22).toFixed(1) + 'px';
+      });
+      b.addEventListener('pointerleave', function () { b.style.translate = ''; });
     });
   }
 
