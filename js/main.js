@@ -1,0 +1,242 @@
+(function () {
+  'use strict';
+  var racine = document.documentElement;
+  var calme = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  racine.classList.add('js');
+  if (!calme && 'IntersectionObserver' in window) racine.classList.add('anim');
+
+  document.addEventListener('DOMContentLoaded', function () {
+    menu();
+    etatOuverture();
+    carte();
+    formulaire();
+    entete();
+    barre();
+    if (racine.classList.contains('anim')) { revelations(); plaques(); balance(); }
+  });
+
+  function menu() {
+    var bouton = document.querySelector('.burger');
+    var panneau = document.getElementById('menu');
+    if (!bouton || !panneau) return;
+    function regler(ouvert, rendreFocus) {
+      panneau.classList.toggle('ouvert', ouvert);
+      bouton.setAttribute('aria-expanded', String(ouvert));
+      bouton.setAttribute('aria-label', ouvert ? 'Fermer le menu' : 'Ouvrir le menu');
+      if (ouvert) panneau.querySelector('a').focus();
+      else if (rendreFocus) bouton.focus();
+    }
+    function estOuvert() { return panneau.classList.contains('ouvert'); }
+    bouton.addEventListener('click', function () { regler(!estOuvert(), true); });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && estOuvert()) regler(false, true);
+    });
+    document.addEventListener('click', function (e) {
+      if (estOuvert() && !e.target.closest('.entete')) regler(false, false);
+    });
+  }
+
+  // L'en-tête s'efface quand on descend et revient dès que l'on remonte.
+  function entete() {
+    var e = document.querySelector('.entete');
+    var avant = window.scrollY;
+    window.addEventListener('scroll', function () {
+      var y = window.scrollY;
+      if (Math.abs(y - avant) < 6) return;
+      var menuOuvert = !!e.querySelector('.menu.ouvert');
+      e.classList.toggle('cachee', y > avant && y > 260 && !menuOuvert && !e.contains(document.activeElement));
+      avant = y;
+    }, { passive: true });
+    e.addEventListener('focusin', function () { e.classList.remove('cachee'); });
+  }
+
+  // La barre du bas n'apparaît que si aucun bouton équivalent n'est à l'écran.
+  function barre() {
+    var b = document.querySelector('.barre');
+    if (!b || !('IntersectionObserver' in window)) return;
+    var genants = new Set();
+    var obs = new IntersectionObserver(function (entrees) {
+      entrees.forEach(function (x) { if (x.isIntersecting) genants.add(x.target); else genants.delete(x.target); });
+      b.classList.toggle('visible', genants.size === 0);
+    });
+    document.querySelectorAll('.ouverture .actions, .titre-page, .plaque, .formulaire, .pret, .carte, main .pile > .btn, .pied').forEach(function (x) { obs.observe(x); });
+  }
+
+  function revelations() {
+    var obs = new IntersectionObserver(function (entrees) {
+      entrees.forEach(function (x) {
+        if (!x.isIntersecting) return;
+        x.target.classList.add('vu');
+        obs.unobserve(x.target);
+        // Une fois en place, les délais d'entrée ne doivent plus ralentir les survols.
+        setTimeout(function () { x.target.classList.add('pose'); }, 1500);
+      });
+    }, { threshold: 0.12, rootMargin: '0px 0px -6% 0px' });
+    document.querySelectorAll('[data-rv]').forEach(function (x) { obs.observe(x); });
+  }
+
+  // La plaque s'incline vers la souris ; sur écran tactile, son reflet suit le défilement.
+  function plaques() {
+    var souris = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    document.querySelectorAll('.scene').forEach(function (scene) {
+      var p = scene.querySelector('.plaque');
+      if (souris) {
+        scene.addEventListener('pointermove', function (e) {
+          var r = scene.getBoundingClientRect();
+          var x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
+          p.style.setProperty('--ry', (x * 5).toFixed(2) + 'deg');
+          p.style.setProperty('--rx', (-y * 5).toFixed(2) + 'deg');
+          p.style.setProperty('--reflet', (50 - x * 90).toFixed(1) + '%');
+        });
+        scene.addEventListener('pointerleave', function () {
+          p.style.setProperty('--ry', '0deg');
+          p.style.setProperty('--rx', '0deg');
+        });
+      }
+      function reflet() {
+        var r = scene.getBoundingClientRect();
+        if (r.bottom < 0 || r.top > innerHeight) return;
+        var t = (innerHeight - r.top) / (innerHeight + r.height);
+        p.style.setProperty('--reflet', (150 - t * 200).toFixed(1) + '%');
+      }
+      window.addEventListener('scroll', reflet, { passive: true });
+      reflet();
+    });
+  }
+
+  // Grande balance : un ressort amorti. Le défilement la bouscule, elle retrouve l'équilibre.
+  function balance() {
+    var svg = document.querySelector('.balance');
+    if (!svg) return;
+    var fleau = svg.querySelector('[data-fleau]');
+    var g = svg.querySelector('[data-plateau="g"]'), d = svg.querySelector('[data-plateau="d"]');
+    var angle = -13, vitesse = 0, cible = 0, actif = false, visible = false, dernier = 0, y = window.scrollY;
+    function dessiner() {
+      var a = angle.toFixed(2), i = (-angle - vitesse * 0.06).toFixed(2);
+      fleau.setAttribute('transform', 'rotate(' + a + ' 200 46)');
+      g.setAttribute('transform', 'rotate(' + i + ' 50 60)');
+      d.setAttribute('transform', 'rotate(' + i + ' 350 60)');
+    }
+    function pas(t) {
+      var dt = Math.min((t - dernier) / 1000, 0.032);
+      dernier = t;
+      vitesse += ((cible - angle) * 26 - vitesse * 2.1) * dt;
+      angle = Math.max(-16, Math.min(16, angle + vitesse * dt));
+      dessiner();
+      if (visible && (Math.abs(vitesse) > 0.05 || Math.abs(cible - angle) > 0.05)) requestAnimationFrame(pas);
+      else actif = false;
+    }
+    function lancer() {
+      if (actif || !visible) return;
+      actif = true;
+      dernier = performance.now();
+      requestAnimationFrame(pas);
+    }
+    dessiner();
+    new IntersectionObserver(function (e) { visible = e[0].isIntersecting; lancer(); }, { threshold: 0.3 }).observe(svg);
+    window.addEventListener('scroll', function () {
+      var dy = window.scrollY - y;
+      y = window.scrollY;
+      if (!visible) return;
+      vitesse += Math.max(-9, Math.min(9, dy * 0.12));
+      lancer();
+    }, { passive: true });
+    var poids = [-9, 6, -12];
+    document.querySelectorAll('.domaine').forEach(function (ligne, n) {
+      function pencher() { cible = poids[n % 3]; lancer(); }
+      function lacher() { cible = 0; lancer(); }
+      ligne.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') pencher(); });
+      ligne.addEventListener('pointerleave', lacher);
+      ligne.addEventListener('focusin', pencher);
+      ligne.addEventListener('focusout', lacher);
+    });
+  }
+
+  // Horaires en minutes, par jour (0 = dimanche). Ouagadougou est à l'heure UTC toute l'année.
+  // Si les horaires changent, les modifier ici ET dans les pages.
+  var HORAIRES = { 1: [540, 1140], 2: [540, 1140], 3: [540, 1140], 4: [540, 1140], 5: [540, 1140], 6: [600, 780] };
+
+  function etatOuverture() {
+    var zones = document.querySelectorAll('[data-etat]');
+    if (!zones.length) return;
+    var d = new Date();
+    var plage = HORAIRES[d.getUTCDay()];
+    var minutes = d.getUTCHours() * 60 + d.getUTCMinutes();
+    var ouvert = !!plage && minutes >= plage[0] && minutes < plage[1];
+    zones.forEach(function (z) {
+      z.textContent = ouvert ? 'Ouvert jusqu’à ' + plage[1] / 60 + ' h' : 'Fermé en ce moment';
+      z.classList.toggle('ouvert', ouvert);
+      z.hidden = false;
+    });
+  }
+
+  // La carte n'est chargée que si le visiteur la demande.
+  function carte() {
+    var bouton = document.getElementById('charger-carte');
+    if (!bouton) return;
+    bouton.addEventListener('click', function () {
+      var zone = bouton.closest('.carte');
+      var cadre = document.createElement('iframe');
+      cadre.src = 'https://www.openstreetmap.org/export/embed.html?bbox=-1.5253281%2C12.3225375%2C-1.5153281%2C12.3285375&layer=mapnik&marker=12.3255375%2C-1.5203281';
+      cadre.title = 'Plan d’accès au cabinet, Patte d’Oie, Ouagadougou';
+      cadre.referrerPolicy = 'strict-origin-when-cross-origin';
+      cadre.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-popups');
+      zone.replaceChildren(cadre);
+      zone.classList.add('chargee');
+    });
+  }
+
+  // Le formulaire compose un e-mail dans la messagerie du visiteur : rien n'est envoyé au site.
+  function formulaire() {
+    var f = document.getElementById('formulaire');
+    if (!f) return;
+    var pret = document.getElementById('pret');
+    var apercu = document.getElementById('apercu');
+    var ouvrir = document.getElementById('ouvrir-mail');
+    var copier = document.getElementById('copier');
+    var choix = new URLSearchParams(location.search).get('objet');
+    Array.prototype.forEach.call(f.objet.options, function (o) {
+      if (o.dataset.cle && o.dataset.cle === choix) f.objet.value = o.value;
+    });
+
+    function verifier(champ, texte) {
+      var zone = document.getElementById(champ.id + '-erreur');
+      zone.textContent = texte;
+      zone.hidden = !texte;
+      if (texte) champ.setAttribute('aria-invalid', 'true');
+      else champ.removeAttribute('aria-invalid');
+      return !texte;
+    }
+    function nomOk() { return verifier(f.nom, f.nom.value.trim() ? '' : 'Indiquez votre nom.'); }
+    function telOk() {
+      var chiffres = f.tel.value.replace(/\D/g, '');
+      return verifier(f.tel, chiffres.length >= 8 ? '' : 'Indiquez un numéro d’au moins 8 chiffres, par exemple 70 00 00 00.');
+    }
+    f.nom.addEventListener('input', function () { if (f.nom.hasAttribute('aria-invalid')) nomOk(); });
+    f.tel.addEventListener('input', function () { if (f.tel.hasAttribute('aria-invalid')) telOk(); });
+
+    f.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var a = nomOk(), b = telOk();
+      if (!a || !b) { (a ? f.tel : f.nom).focus(); return; }
+      var sujet = 'Demande de rendez-vous : ' + f.objet.value;
+      var corps = 'Bonjour,\n\nJe souhaite prendre rendez-vous avec le cabinet.\n\nNom : ' + f.nom.value.trim() +
+        '\nTéléphone : ' + f.tel.value.trim() + '\nObjet : ' + f.objet.value +
+        (f.message.value.trim() ? '\n\n' + f.message.value.trim() : '') + '\n\nCordialement';
+      apercu.textContent = corps;
+      ouvrir.href = 'mailto:' + f.dataset.email + '?subject=' + encodeURIComponent(sujet) +
+        '&body=' + encodeURIComponent(corps.replace(/\n/g, '\r\n'));
+      copier.textContent = 'Copier le message';
+      pret.hidden = false;
+      pret.focus();
+      pret.scrollIntoView({ block: 'nearest' });
+    });
+    copier.addEventListener('click', function () {
+      if (!navigator.clipboard) { copier.textContent = 'Sélectionnez le texte ci-dessus'; return; }
+      navigator.clipboard.writeText(apercu.textContent).then(
+        function () { copier.textContent = 'Message copié'; },
+        function () { copier.textContent = 'Sélectionnez le texte ci-dessus'; }
+      );
+    });
+  }
+})();
