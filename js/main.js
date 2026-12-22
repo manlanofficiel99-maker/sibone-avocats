@@ -414,20 +414,20 @@
     lire();
   }
 
-  // Visite : chaque pièce glisse par-dessus la précédente. Aucun zoom.
+  // Visite : chaque photo grandit jusqu'à être traversée et découvre la pièce suivante.
   function visite() {
     var v = document.querySelector('.visite');
     if (!v) return;
     var photos = Array.prototype.slice.call(v.querySelectorAll('figure'));
     var etapes = Array.prototype.slice.call(v.querySelectorAll('.visite-etapes li'));
+    var origines = ['56% 58%', '57% 56%', '76% 62%', '50% 50%'];
     var nom = document.createElement('p');
     nom.className = 'visite-nom';
     nom.setAttribute('aria-hidden', 'true');
     v.querySelector('.visite-texte').appendChild(nom);
     v.classList.add('epinglee');
-    photos.forEach(function (p, i) { p.style.zIndex = String(i + 1); });
+    photos.forEach(function (p, i) { p.style.zIndex = String(photos.length - i); p.style.transformOrigin = origines[i]; });
     var attente = false, total = -1, avantT = 0;
-    function glisse(x) { var t = Math.max(0, Math.min(1, x / 0.45)); return t * t * (3 - 2 * t); }
     function dessiner(t) {
       attente = false;
       var r = v.getBoundingClientRect();
@@ -439,10 +439,12 @@
       total = total < 0 || Math.abs(but - total) < 0.002 ? but : total + (but - total) * (1 - Math.exp(-dt * 9));
       if (total !== but) demander();
       photos.forEach(function (p, i) {
-        // entree : la photo arrive par la droite ; sortie : la suivante la recouvre.
-        var entree = i === 0 ? 1 : glisse(total - i + 0.45), sortie = i === photos.length - 1 ? 0 : glisse(total - i - 0.55);
-        p.style.transform = 'translate3d(' + ((1 - entree) * 101 - sortie * 30).toFixed(2) + '%,0,0)';
-        p.style.visibility = entree <= 0 || sortie >= 1 ? 'hidden' : 'visible';
+        var t = i === photos.length - 1 ? 0 : Math.max(0, Math.min(1, (total - i - 0.45) / 0.55));
+        var doux = t * t * (3 - 2 * t);
+        var avant = i === 0 ? 1 : Math.max(0, Math.min(1, (total - i + 0.55) / 0.55));
+        p.style.transform = 'scale(' + ((1.12 - 0.12 * avant) * (1 + doux * doux * 2.2)).toFixed(4) + ')';
+        p.style.opacity = String(1 - Math.max(0, (doux - 0.35) / 0.65));
+        p.style.visibility = doux >= 1 || total < i - 0.55 ? 'hidden' : 'visible';
       });
       var ici = Math.min(photos.length - 1, Math.floor(total + 0.21));
       etapes.forEach(function (e, i) {

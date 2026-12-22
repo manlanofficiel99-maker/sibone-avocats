@@ -200,7 +200,7 @@ ul,ol{list-style:none}
 .epinglee.visite{height:430svh;padding:0}
 .epinglee .visite-scene{position:sticky;top:0;height:100svh;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.75fr);gap:clamp(1.5rem,5vw,5rem);align-items:center;padding-block:clamp(4.8rem,12svh,7rem) clamp(1rem,6svh,4rem)}
 .epinglee .visite-photos{position:relative;display:block;height:100%;margin:0;overflow:hidden;border-radius:4px}
-.epinglee figure{position:absolute;inset:0;overflow:hidden;will-change:transform}
+.epinglee figure{position:absolute;inset:0;overflow:hidden;will-change:transform,opacity}
 .epinglee figure img{height:100%;aspect-ratio:auto;border-radius:0}
 .epinglee figure:first-child{display:grid;align-items:center;background:var(--noyer)}
 .epinglee figure:first-child img{height:auto;aspect-ratio:1060/610;border-radius:4px}
@@ -539,7 +539,7 @@ main{overflow-x:clip}
 @keyframes lustrer{from{background-position:100% 0}to{background-position:22% 0}}
 @keyframes sortir{to{transform:translateY(4rem);opacity:.15}}
 @keyframes rideau{from{clip-path:inset(100% 0 0 0)}to{clip-path:inset(0)}}
-@keyframes reculer{to{filter:brightness(.45)}}
+@keyframes reculer{to{transform:scale(.96);filter:brightness(.45)}}
 @keyframes coulisser-bas{from{transform:translateY(-101%)}}
 @keyframes coulisser-haut{from{transform:translateY(101%)}}
 @keyframes monter{from{transform:translateY(115%) rotate(4deg)}}
