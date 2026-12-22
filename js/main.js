@@ -191,6 +191,15 @@
     // Écran trop bas pour lire sur le livre : le texte reste à côté.
     var lecture = estLivre && window.matchMedia('(min-height: 30.0625em)').matches;
     if (lecture) s.classList.add('lecture');
+    // Une dernière étape, sans texte, laisse au livre le temps de se refermer.
+    var cloture = null;
+    if (estLivre) {
+      cloture = document.createElement('div');
+      cloture.className = 'etape etape-fin';
+      cloture.setAttribute('aria-hidden', 'true');
+      etapes[etapes.length - 1].after(cloture);
+      etapes.push(cloture);
+    }
     var piste = document.createElement('div'), fond = document.createElement('div'), toile = document.createElement('canvas');
     fond.className = 'recit-fond';
     piste.className = 'recit-piste';
@@ -211,15 +220,17 @@
         if (y >= c[i]) v = i + Math.max(0, Math.min(1, ((y - c[i]) / (c[i + 1] - c[i]) - (lecture ? 0.32 : 0.2)) / (lecture ? 0.36 : 0.6)));
       }
       etapes.forEach(function (e, n) { e.classList.toggle('ici', n === ici); });
+      s.classList.toggle('referme', !!cloture && v > etapes.length - 2 + 0.02);
       if (monde) monde.etape(v, lecture && v > 0.35 ? 0 : etapes[Math.round(v)].classList.contains('a-droite') ? -1 : 1);
     }
     function renoncer() {
       if (monde) monde.marche(false);
       monde = null;
       piste.remove();
-      s.classList.remove('en-scene', 'lecture');
+      if (cloture) { etapes.splice(etapes.indexOf(cloture), 1); cloture.remove(); cloture = null; }
+      s.classList.remove('en-scene', 'lecture', 'referme');
     }
-    Promise.all([import('./scenes3d.js?v=68b75788'), document.fonts ? document.fonts.load('700 20px "Sofia Sans Condensed"') : 0, document.fonts && estLivre ? Promise.all([document.fonts.load('400 20px "Charm"', 'é'), document.fonts.load('600 20px "Sofia Sans Condensed"')]) : 0]).then(function (r) {
+    Promise.all([import('./scenes3d.js?v=d18b2439'), document.fonts ? document.fonts.load('700 20px "Sofia Sans Condensed"') : 0, document.fonts && estLivre ? Promise.all([document.fonts.load('400 20px "Charm"', 'é'), document.fonts.load('600 20px "Sofia Sans Condensed"')]) : 0]).then(function (r) {
       monde = r[0][s.dataset.scene](toile, { mobile: innerWidth < 800, pages: pages, centrer: lecture, marges: function () { var b = document.querySelector('.barre'); return lecture ? [70, b ? b.offsetHeight : 0] : [0, 0]; }, cote: function () { return large.matches; }, perdu: renoncer });
       fond.classList.add('prete');
       lire();

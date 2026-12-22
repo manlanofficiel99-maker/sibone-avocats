@@ -327,7 +327,7 @@ ul,ol{list-style:none}
 .en-scene.lecture .etape:not(.etape-titre){width:auto;max-width:none;margin:0;min-height:125vh;min-height:125svh;padding-block:0}
 .en-scene.lecture .etape:not(.etape-titre)>:not(a){position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .en-scene.lecture .etape>a{position:sticky;bottom:1.1rem;margin:auto auto 0;padding:.6rem 1.3rem;border:1px solid var(--laiton);border-radius:3px;background:#1e110c;color:var(--laiton);text-decoration:none}
-.en-scene.lecture .etape:last-child{margin-bottom:0}
+.en-scene.lecture.referme .etape>a:not(:focus-visible){opacity:0;pointer-events:none}
 @media(max-width:60rem) and (max-aspect-ratio:27/20){
   .en-scene.lecture .etape-titre{min-height:calc(100vh - 4.4rem);min-height:calc(100svh - 4.4rem);justify-content:flex-end;padding-bottom:7rem}
   .en-scene.lecture .etape>a{bottom:5.6rem}
