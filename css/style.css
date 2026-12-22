@@ -1,3 +1,4 @@
+@font-face{font-family:"Charm";font-weight:400;font-display:swap;src:url(../polices/charm.woff2) format("woff2")}
 @font-face{font-family:"Sofia Sans";font-weight:400;font-display:swap;src:url(../polices/sofia-sans-400.woff2) format("woff2")}
 @font-face{font-family:"Sofia Sans";font-weight:600;font-display:swap;src:url(../polices/sofia-sans-600.woff2) format("woff2")}
 @font-face{font-family:"Sofia Sans Condensed";font-weight:600;font-display:swap;src:url(../polices/sofia-sans-condensed-600.woff2) format("woff2")}
@@ -316,6 +317,20 @@ ul,ol{list-style:none}
   .en-scene .etape-titre{width:50%;padding-block:.6rem}
   .etape-titre .actions{flex-wrap:nowrap;gap:.5rem}
   .etape-titre .btn{padding-inline:.7rem;font-size:.9rem;white-space:nowrap}
+}
+
+/* Le Cabinet : le livre occupe l'écran et porte le texte ; celui de la page reste lu par les lecteurs d'écran */
+.en-scene.lecture .recit-piste{z-index:auto}
+.en-scene.lecture .recit-fond{top:0;height:100vh;height:100svh;background:radial-gradient(75% 70% at 50% 46%,#4b2b1a 0,#301b12 48%,#1e110c 88%)}
+.en-scene.lecture .recit-fond::after{content:none}
+.en-scene.lecture .recit-corps{padding-top:0}
+.en-scene.lecture .etape:not(.etape-titre){width:auto;max-width:none;margin:0;min-height:125vh;min-height:125svh;padding-block:0}
+.en-scene.lecture .etape:not(.etape-titre)>:not(a){position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.en-scene.lecture .etape>a{position:sticky;bottom:1.1rem;margin:auto auto 0;padding:.6rem 1.3rem;border:1px solid var(--laiton);border-radius:3px;background:#1e110c;color:var(--laiton);text-decoration:none}
+.en-scene.lecture .etape:last-child{margin-bottom:0}
+@media(max-width:60rem) and (max-aspect-ratio:27/20){
+  .en-scene.lecture .etape-titre{min-height:calc(100vh - 4.4rem);min-height:calc(100svh - 4.4rem);justify-content:flex-end;padding-bottom:7rem}
+  .en-scene.lecture .etape>a{bottom:5.6rem}
 }
 
 /* Dossier : les documents s'y glissent un à un */

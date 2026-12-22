@@ -182,7 +182,15 @@
     var s = document.querySelector('.recit');
     if (!s || !peut3d()) return;
     var etapes = Array.prototype.slice.call(s.querySelectorAll('.etape'));
-    var titres = Array.prototype.map.call(s.querySelectorAll('[data-page]'), function (x) { return x.textContent; });
+    // Livre : le texte de la page HTML est celui que la plume recopie.
+    var estLivre = s.dataset.scene === 'livre';
+    var pages = estLivre ? etapes.slice(1).map(function (e) {
+      var sur = e.querySelector('.petit');
+      return { sur: sur ? sur.textContent : '', titre: e.querySelector('[data-page]').textContent, textes: Array.prototype.map.call(e.querySelectorAll('p'), function (x) { return x.textContent; }) };
+    }) : [];
+    // Écran trop bas pour lire sur le livre : le texte reste à côté.
+    var lecture = estLivre && window.matchMedia('(min-height: 30.0625em)').matches;
+    if (lecture) s.classList.add('lecture');
     var piste = document.createElement('div'), fond = document.createElement('div'), toile = document.createElement('canvas');
     fond.className = 'recit-fond';
     piste.className = 'recit-piste';
@@ -196,23 +204,23 @@
     var monde = null, visible = true;
 
     function lire() {
-      var bande = large.matches ? 0 : fond.offsetHeight + (racine.classList.contains('sans-entete') ? 0 : 70);
+      var bande = large.matches || lecture ? 0 : fond.offsetHeight + (racine.classList.contains('sans-entete') ? 0 : 70);
       var y = bande + (innerHeight - bande) * 0.5, v = 0, ici = 0;
       var c = etapes.map(function (e) { var r = e.getBoundingClientRect(); if (r.top <= y) ici = etapes.indexOf(e); return r.top + r.height / 2; });
       for (var i = 0; i < c.length - 1; i++) {
-        if (y >= c[i]) v = i + Math.max(0, Math.min(1, ((y - c[i]) / (c[i + 1] - c[i]) - 0.2) / 0.6));
+        if (y >= c[i]) v = i + Math.max(0, Math.min(1, ((y - c[i]) / (c[i + 1] - c[i]) - (lecture ? 0.32 : 0.2)) / (lecture ? 0.36 : 0.6)));
       }
       etapes.forEach(function (e, n) { e.classList.toggle('ici', n === ici); });
-      if (monde) monde.etape(v, etapes[Math.round(v)].classList.contains('a-droite') ? -1 : 1);
+      if (monde) monde.etape(v, lecture && v > 0.35 ? 0 : etapes[Math.round(v)].classList.contains('a-droite') ? -1 : 1);
     }
     function renoncer() {
       if (monde) monde.marche(false);
       monde = null;
       piste.remove();
-      s.classList.remove('en-scene');
+      s.classList.remove('en-scene', 'lecture');
     }
-    Promise.all([import('./scenes3d.js'), document.fonts ? document.fonts.load('700 20px "Sofia Sans Condensed"') : 0]).then(function (r) {
-      monde = r[0][s.dataset.scene](toile, { mobile: innerWidth < 800, titres: titres, cote: function () { return large.matches; }, perdu: renoncer });
+    Promise.all([import('./scenes3d.js?v=68b75788'), document.fonts ? document.fonts.load('700 20px "Sofia Sans Condensed"') : 0, document.fonts && estLivre ? Promise.all([document.fonts.load('400 20px "Charm"', 'é'), document.fonts.load('600 20px "Sofia Sans Condensed"')]) : 0]).then(function (r) {
+      monde = r[0][s.dataset.scene](toile, { mobile: innerWidth < 800, pages: pages, centrer: lecture, marges: function () { var b = document.querySelector('.barre'); return lecture ? [70, b ? b.offsetHeight : 0] : [0, 0]; }, cote: function () { return large.matches; }, perdu: renoncer });
       fond.classList.add('prete');
       lire();
       monde.marche(visible && !document.hidden);
