@@ -21,7 +21,7 @@
     formulaire();
     entete();
     barre();
-    if (racine.classList.contains('anim')) { revelations(); plaques(); document.querySelectorAll('.balance').forEach(balance); visite(); lampes(); ouverture(); percee(); lames(); dossiers(); projecteurs(); aimants(); }
+    if (racine.classList.contains('anim')) { revelations(); plaques(); document.querySelectorAll('.balance').forEach(balance); visite(); lampes(); ouverture(); lames(); dossiers(); projecteurs(); aimants(); }
   });
 
   function menu() {
@@ -242,32 +242,6 @@
     window.addEventListener('scroll', demander, { passive: true });
     window.addEventListener('resize', demander);
     lire();
-  }
-
-  // Accueil : en défilant, on avance dans la photo jusqu'à la porte du fond.
-  function percee() {
-    var zone = document.querySelector('.ouverture');
-    if (!zone) return;
-    var grille = zone.querySelector('.ouverture-grille'), photo = zone.querySelector('.ouverture-photo'), texte = zone.querySelector('.ouverture-texte');
-    var large = window.matchMedia('(min-width: 48.0625em) and (min-height: 30.0625em)');
-    zone.classList.add('percee');
-    function dessiner() {
-      var r = zone.getBoundingClientRect(), t;
-      if (r.bottom < -50) return;
-      if (large.matches) t = Math.max(0, Math.min(1, (zone.offsetTop + window.scrollY - zone.offsetTop) / Math.max(1, r.height - grille.offsetHeight)));
-      else t = Math.max(0, Math.min(1, (innerHeight * 0.45 - photo.parentNode.getBoundingClientRect().bottom + photo.offsetHeight) / photo.offsetHeight)) * 0.4;
-      var d = t * t * (3 - 2 * t);
-      photo.style.transform = d ? 'scale(' + (1 + d * 2.1).toFixed(4) + ')' : '';
-      photo.style.opacity = large.matches ? String(1 - Math.max(0, (t - 0.62) / 0.38)) : '';
-      texte.style.transform = large.matches && t ? 'translateX(' + (-d * 28).toFixed(2) + '%)' : '';
-      texte.style.opacity = large.matches ? String(Math.max(0, 1 - t * 2.4)) : '';
-      texte.style.visibility = large.matches && t > 0.45 ? 'hidden' : '';
-    }
-    var attente = false;
-    function demander() { if (!attente) { attente = true; requestAnimationFrame(function () { attente = false; dessiner(); }); } }
-    window.addEventListener('scroll', demander, { passive: true });
-    window.addEventListener('resize', demander);
-    dessiner();
   }
 
   // Photos : des lames verticales pivotent, comme des livres que l'on remet en rayon.

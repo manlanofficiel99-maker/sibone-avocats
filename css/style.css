@@ -425,11 +425,31 @@ main{overflow-x:clip}
   h1 .mot:nth-child(2)>span{animation-delay:calc(var(--depart,0s) + .07s)}h1 .mot:nth-child(3)>span{animation-delay:calc(var(--depart,0s) + .14s)}
   h1 .mot:nth-child(4)>span{animation-delay:calc(var(--depart,0s) + .21s)}h1 .mot:nth-child(5)>span{animation-delay:calc(var(--depart,0s) + .28s)}
   h1 .mot:nth-child(6)>span{animation-delay:calc(var(--depart,0s) + .35s)}
-  .ouverture p,.ouverture .actions{animation:apparaitre .9s var(--sortie) calc(var(--depart,0s) + .5s) backwards}
-  .ouverture .actions{animation-delay:calc(var(--depart,0s) + .62s)}
+  /* Texte d'ouverture : les mots montent, un reflet d'or passe sur le titre, puis les boutons arrivent l'un après l'autre */
+  .ouverture h1 .mot>span{background:linear-gradient(105deg,var(--laiton) 42%,#fffaf0 50%,var(--laiton) 58%) 100% 0/320% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:monter 1.1s var(--sortie) backwards,reflet-or 7s ease-in-out infinite}
+  .ouverture h1 .mot:nth-child(1)>span{animation-delay:calc(var(--depart,0s) + 0.00s),calc(var(--depart,0s) + 1.50s)}
+  .ouverture h1 .mot:nth-child(2)>span{animation-delay:calc(var(--depart,0s) + 0.12s),calc(var(--depart,0s) + 1.66s)}
+  .ouverture h1 .mot:nth-child(3)>span{animation-delay:calc(var(--depart,0s) + 0.24s),calc(var(--depart,0s) + 1.82s)}
+  .ouverture h1 .mot:nth-child(4)>span{animation-delay:calc(var(--depart,0s) + 0.36s),calc(var(--depart,0s) + 1.98s)}
+  .ouverture h1 .mot:nth-child(5)>span{animation-delay:calc(var(--depart,0s) + 0.48s),calc(var(--depart,0s) + 2.14s)}
+  .ouverture h1 .mot:nth-child(6)>span{animation-delay:calc(var(--depart,0s) + 0.60s),calc(var(--depart,0s) + 2.30s)}
+  .ouverture p .mot>span{animation:monter .8s var(--sortie) backwards}
+  .ouverture p .mot:nth-child(1)>span{animation-delay:calc(var(--depart,0s) + 0.600s)}
+  .ouverture p .mot:nth-child(2)>span{animation-delay:calc(var(--depart,0s) + 0.655s)}
+  .ouverture p .mot:nth-child(3)>span{animation-delay:calc(var(--depart,0s) + 0.710s)}
+  .ouverture p .mot:nth-child(4)>span{animation-delay:calc(var(--depart,0s) + 0.765s)}
+  .ouverture p .mot:nth-child(5)>span{animation-delay:calc(var(--depart,0s) + 0.820s)}
+  .ouverture p .mot:nth-child(6)>span{animation-delay:calc(var(--depart,0s) + 0.875s)}
+  .ouverture p .mot:nth-child(7)>span{animation-delay:calc(var(--depart,0s) + 0.930s)}
+  .ouverture p .mot:nth-child(8)>span{animation-delay:calc(var(--depart,0s) + 0.985s)}
+  .ouverture p .mot:nth-child(9)>span{animation-delay:calc(var(--depart,0s) + 1.040s)}
+  .ouverture p .mot:nth-child(10)>span{animation-delay:calc(var(--depart,0s) + 1.095s)}
+  .ouverture p .mot:nth-child(11)>span{animation-delay:calc(var(--depart,0s) + 1.150s)}
+  .ouverture .btn{animation:arriver .9s var(--sortie) calc(var(--depart,0s) + 1.15s) backwards}
+  .ouverture .btn+.btn{animation-delay:calc(var(--depart,0s) + 1.3s)}
 
   /* Le lustre s'allume */
-  .ouverture-photo img{animation:allumer 2.1s calc(var(--depart,0s) + .25s) backwards,recul 3s var(--sortie) var(--depart,0s) backwards}
+  .ouverture-photo img{animation:allumer 2.1s calc(var(--depart,0s) + .25s) backwards}
   .ouverture-photo::after{animation:halo 2.1s calc(var(--depart,0s) + .25s) backwards}
 
   /* Première arrivée : les portes du cabinet s'ouvrent */
@@ -467,13 +487,6 @@ main{overflow-x:clip}
   .anim .lampe{opacity:.28;transition:opacity .5s}
   .anim .lampe.lue{opacity:1}
 
-  /* On avance dans la photo d'accueil */
-  .percee{overflow:clip}
-  .percee .ouverture-photo{animation:none;z-index:2;transform-origin:76% 55%;will-change:transform}
-  @media(min-width:48.0625em) and (min-height:30.0625em){
-    .percee{height:calc(min(100svh - 4.4rem,54rem) + 80svh)}
-    .percee .ouverture-grille{position:sticky;top:max(4.4rem,calc((100svh - 54rem)/2))}
-  }
   .anim .a-lames .volet{clip-path:none!important}
   .anim .a-lames img{animation:none!important}
   .anim .a-lames .volet{position:relative}
@@ -505,7 +518,7 @@ main{overflow-x:clip}
   /* Effets liés au défilement, sans JavaScript, là où le navigateur les gère */
   @supports(animation-timeline:view()){
     .cadre:not(.fixe) .volet img{animation:glisser linear both;animation-timeline:view()}
-    .ouverture-photo{animation:profondeur linear both;animation-timeline:scroll();animation-range:0 90vh}
+    @media(min-width:48.0625em){.ouverture-texte{animation:sortir linear both;animation-timeline:scroll();animation-range:6rem 75vh}}
     .enseigne{animation:lustrer linear both;animation-timeline:view()}
     .titre-page .large{animation:sortir linear both;animation-timeline:scroll();animation-range:0 24rem}
   }
@@ -521,12 +534,12 @@ main{overflow-x:clip}
 @keyframes monter{from{transform:translateY(115%) rotate(4deg)}}
 @keyframes apparaitre{from{opacity:0;transform:translateY(1.1rem)}}
 @keyframes allumer{0%,22%{filter:brightness(.2) saturate(.55)}34%{filter:brightness(.62) saturate(.8)}44%{filter:brightness(.36) saturate(.65)}100%{filter:none}}
-@keyframes recul{from{transform:scale(1.14)}}
+@keyframes reflet-or{0%{background-position:100% 0}32%,100%{background-position:0 0}}
+@keyframes arriver{from{opacity:0;transform:translateX(-2.2rem)}}
 @keyframes halo{0%,40%{opacity:.25}100%{opacity:1}}
 @keyframes osciller{0%{transform:rotate(-14deg)}25%{transform:rotate(9deg)}50%{transform:rotate(-5deg)}75%{transform:rotate(2deg)}100%{transform:none}}
 @keyframes osciller-bis{0%,100%{transform:none}15%{transform:rotate(-10deg)}38%{transform:rotate(7deg)}60%{transform:rotate(-4deg)}80%{transform:rotate(2deg)}}
 @keyframes pouls{0%{box-shadow:0 0 0 0 rgb(127 208 143/.6)}70%,100%{box-shadow:0 0 0 .7em rgb(127 208 143/0)}}
 @keyframes glisser{from{transform:scale(1.14) translateY(-5%)}to{transform:scale(1.14) translateY(5%)}}
-@keyframes profondeur{to{transform:translateY(9%)}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
 @media print{.entete,.pied,.carte,.barre{display:none!important}.volet,.domaine>*,.points li,.plaque{clip-path:none!important;opacity:1!important;transform:none!important}}
