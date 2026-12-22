@@ -230,7 +230,7 @@
       if (cloture) { etapes.splice(etapes.indexOf(cloture), 1); cloture.remove(); cloture = null; }
       s.classList.remove('en-scene', 'lecture', 'referme');
     }
-    Promise.all([import('./scenes3d.js?v=d18b2439'), document.fonts ? document.fonts.load('700 20px "Sofia Sans Condensed"') : 0, document.fonts && estLivre ? Promise.all([document.fonts.load('400 20px "Charm"', 'é'), document.fonts.load('600 20px "Sofia Sans Condensed"')]) : 0]).then(function (r) {
+    Promise.all([import('./scenes3d.js?v=b7c24b8e'), document.fonts ? document.fonts.load('700 20px "Sofia Sans Condensed"') : 0, document.fonts && estLivre ? Promise.all([document.fonts.load('700 20px "Charm"', 'é'), document.fonts.load('600 20px "Sofia Sans Condensed"')]) : 0]).then(function (r) {
       monde = r[0][s.dataset.scene](toile, { mobile: innerWidth < 800, pages: pages, centrer: lecture, marges: function () { var b = document.querySelector('.barre'); return lecture ? [70, b ? b.offsetHeight : 0] : [0, 0]; }, cote: function () { return large.matches; }, perdu: renoncer });
       fond.classList.add('prete');
       lire();
