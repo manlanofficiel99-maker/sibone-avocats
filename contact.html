@@ -40,7 +40,7 @@
   </header>
   <main id="contenu">
 
-    <section class="titre-page sombre"><svg class="balance" viewBox="-10 10 420 350" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M200 46v276M150 340h100M168 322h64"/><g data-fleau><path d="M50 60c50 8 100-14 150-14s100 22 150 14"/><g data-plateau="g"><path d="M50 60 8 200M50 60l42 140"/><path class="plein" d="M0 200h100a50 34 0 0 1-100 0z"/><circle cx="50" cy="60" r="5"/></g><g data-plateau="d"><path d="M350 60 308 200M350 60l42 140"/><path class="plein" d="M300 200h100a50 34 0 0 1-100 0z"/><circle cx="350" cy="60" r="5"/></g></g><circle class="plein" cx="200" cy="38" r="9"/></svg><div class="large"><h1><span class="mot"><span>Contact</span></span> <span class="mot"><span>et</span></span> <span class="mot"><span>rendez-vous</span></span></h1><p>Le plus rapide est d’appeler. Vous pouvez aussi écrire au cabinet, qui vous recontactera.</p></div></section>
+    <section class="recit sombre" data-scene="stylo"><div class="recit-corps large"><div class="etape etape-titre"><svg class="balance" viewBox="-10 10 420 350" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M200 46v276M150 340h100M168 322h64"/><g data-fleau><path d="M50 60c50 8 100-14 150-14s100 22 150 14"/><g data-plateau="g"><path d="M50 60 8 200M50 60l42 140"/><path class="plein" d="M0 200h100a50 34 0 0 1-100 0z"/><circle cx="50" cy="60" r="5"/></g><g data-plateau="d"><path d="M350 60 308 200M350 60l42 140"/><path class="plein" d="M300 200h100a50 34 0 0 1-100 0z"/><circle cx="350" cy="60" r="5"/></g></g><circle class="plein" cx="200" cy="38" r="9"/></svg><h1><span class="mot"><span>Contact</span></span> <span class="mot"><span>et</span></span> <span class="mot"><span>rendez-vous</span></span></h1><p>Le plus rapide est d’appeler. Vous pouvez aussi écrire au cabinet, qui vous recontactera.</p><div class="actions"><a class="btn btn-plein" href="tel:+22671981946">Appeler le 71 98 19 46</a><a class="btn btn-contour" href="#rendez-vous">Écrire au cabinet</a></div></div></div></section>
 
     <section class="bloc marbre"><div class="large">
       <div class="scene" data-rv><div class="plaque">
@@ -57,7 +57,7 @@
       <div class="large duo duo-haut">
         <div>
           <h2 data-rv><span class="mot"><span>Demander</span></span> <span class="mot"><span>un</span></span> <span class="mot"><span>rendez-vous</span></span></h2>
-          <form class="formulaire" id="formulaire" method="post" data-email="sibone.avocat@outlook.fr" novalidate aria-label="Demande de rendez-vous">
+          <form class="formulaire" data-rv id="formulaire" method="post" data-email="sibone.avocat@outlook.fr" novalidate aria-label="Demande de rendez-vous">
             <div class="champ"><label for="nom">Nom et prénom <span>(obligatoire)</span></label><input id="nom" name="nom" type="text" maxlength="80" autocomplete="name" required aria-describedby="nom-erreur"><p class="erreur" id="nom-erreur" hidden></p></div>
             <div class="champ"><label for="tel">Téléphone <span>(obligatoire)</span></label><input id="tel" name="tel" type="tel" maxlength="25" autocomplete="tel" required aria-describedby="tel-erreur"><p class="erreur" id="tel-erreur" hidden></p></div>
             <div class="champ"><label for="objet">Objet</label><select id="objet" name="objet"><option data-cle="affaires">Droit des affaires</option><option data-cle="bancaire">Droit bancaire et financier</option><option data-cle="difficultes">Entreprise en difficulté</option><option>Autre question</option></select></div>
@@ -73,6 +73,7 @@
           </div>
         </div>
         <div class="pile" id="preparer">
+          <div class="dossier" aria-hidden="true"><i></i><b>Contrats</b><b>Courriers</b><b>Décisions</b><i class="rabat"></i></div>
           <h2 data-rv><span class="mot"><span>Préparer</span></span> <span class="mot"><span>votre</span></span> <span class="mot"><span>rendez-vous</span></span></h2>
           <p>Rassemblez ce que vous avez, même si le dossier est incomplet.</p>
           <ul class="points" data-rv>
@@ -94,7 +95,7 @@
           <p>L’entrée et le parking sont accessibles en fauteuil roulant.</p>
           <a class="btn btn-contour" href="https://www.google.com/maps/dir/?api=1&amp;destination=12.3255375,-1.5203281" target="_blank" rel="noopener noreferrer">Ouvrir l’itinéraire</a>
         </div>
-        <div class="carte sombre"><p>La carte est fournie par OpenStreetMap. Elle ne se charge que si vous l’affichez.</p><button class="btn btn-contour" id="charger-carte" type="button">Afficher la carte</button></div>
+        <div class="carte sombre"><div class="plan" aria-hidden="true"><i></i></div><p>La carte est fournie par OpenStreetMap. Elle ne se charge que si vous l’affichez.</p><button class="btn btn-contour" id="charger-carte" type="button">Afficher la carte</button></div>
       </div>
     </section>
   </main>

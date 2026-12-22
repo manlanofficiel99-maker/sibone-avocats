@@ -14,14 +14,14 @@
   } catch (e) { /* stockage refusé : pas de portes */ }
 
   document.addEventListener('DOMContentLoaded', function () {
-    if (racine.classList.contains('anim')) justice();
+    if (racine.classList.contains('anim')) { justice(); recit(); }
     menu();
     etatOuverture();
     carte();
     formulaire();
     entete();
     barre();
-    if (racine.classList.contains('anim')) { revelations(); plaques(); document.querySelectorAll('.balance').forEach(balance); visite(); lampes(); ouverture(); aimants(); }
+    if (racine.classList.contains('anim')) { revelations(); plaques(); document.querySelectorAll('.balance').forEach(balance); visite(); lampes(); ouverture(); percee(); lames(); dossiers(); projecteurs(); aimants(); }
   });
 
   function menu() {
@@ -68,7 +68,7 @@
       entrees.forEach(function (x) { if (x.isIntersecting) genants.add(x.target); else genants.delete(x.target); });
       b.classList.toggle('visible', genants.size === 0);
     });
-    document.querySelectorAll('.ouverture .actions, .titre-page, .en3d, .visite, .plaque, .formulaire, .pret, .carte, main .pile > .btn, .pied').forEach(function (x) { obs.observe(x); });
+    document.querySelectorAll('.ouverture .actions, .titre-page, .etape-titre .actions, .en3d, .visite, .plaque, .formulaire, .pret, .carte, main .pile > .btn, .pied').forEach(function (x) { obs.observe(x); });
   }
 
   function revelations() {
@@ -89,6 +89,10 @@
     var souris = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
     document.querySelectorAll('.scene').forEach(function (scene) {
       var p = scene.querySelector('.plaque');
+      // La plaque se redresse contre le mur, puis ses quatre vis se serrent.
+      for (var n = 0; n < 4; n++) { var vis = document.createElement('i'); vis.className = 'vis'; p.appendChild(vis); }
+      scene.classList.add('vissee');
+      suivre(scene, 1, 0.42, function (t) { p.style.setProperty('--pose', Math.min(1, t / 0.7).toFixed(3)); p.style.setProperty('--serre', Math.max(0, (t - 0.55) / 0.45).toFixed(3)); });
       if (souris) {
         scene.addEventListener('pointermove', function (e) {
           var r = scene.getBoundingClientRect();
@@ -159,18 +163,171 @@
     });
   }
 
+  // La 3D demande WebGL et une connexion qui n'est ni lente ni en économie de données.
+  function peut3d() {
+    var reseau = navigator.connection || {};
+    if (reseau.saveData || /2g/.test(reseau.effectiveType || '')) return false;
+    try {
+      var essai = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true });
+      if (!essai) return false;
+      var fin = essai.getExtension('WEBGL_lose_context');
+      if (fin) fin.loseContext();
+      return true;
+    } catch (e) { return false; }
+  }
+
+  // Récit en 3D des pages intérieures : l'objet reste en vue et se transforme à mesure que le texte défile.
+  function recit() {
+    var s = document.querySelector('.recit');
+    if (!s || !peut3d()) return;
+    var etapes = Array.prototype.slice.call(s.querySelectorAll('.etape'));
+    var titres = Array.prototype.map.call(s.querySelectorAll('[data-page]'), function (x) { return x.textContent; });
+    var piste = document.createElement('div'), fond = document.createElement('div'), toile = document.createElement('canvas');
+    fond.className = 'recit-fond';
+    piste.className = 'recit-piste';
+    piste.setAttribute('aria-hidden', 'true');
+    fond.appendChild(toile);
+    piste.appendChild(fond);
+    s.prepend(piste);
+    s.classList.add('en-scene');
+    if (s.dataset.scene === 'expertises') etapes[2].classList.add('a-droite');
+    var large = window.matchMedia('(min-width: 60.0625em), (min-aspect-ratio: 27/20)');
+    var monde = null, visible = true;
+
+    function lire() {
+      var bande = large.matches ? 0 : fond.offsetHeight;
+      var y = bande + (innerHeight - bande) * 0.5, v = 0, ici = 0;
+      var c = etapes.map(function (e) { var r = e.getBoundingClientRect(); if (r.top <= y) ici = etapes.indexOf(e); return r.top + r.height / 2; });
+      for (var i = 0; i < c.length - 1; i++) {
+        if (y >= c[i]) v = i + Math.max(0, Math.min(1, ((y - c[i]) / (c[i + 1] - c[i]) - 0.2) / 0.6));
+      }
+      etapes.forEach(function (e, n) { e.classList.toggle('ici', n === ici); });
+      if (monde) monde.etape(v, etapes[Math.round(v)].classList.contains('a-droite') ? -1 : 1);
+    }
+    function renoncer() {
+      if (monde) monde.marche(false);
+      monde = null;
+      piste.remove();
+      s.classList.remove('en-scene');
+    }
+    Promise.all([import('./scenes3d.js'), document.fonts ? document.fonts.load('700 20px "Sofia Sans Condensed"') : 0]).then(function (r) {
+      monde = r[0][s.dataset.scene](toile, { mobile: innerWidth < 800, titres: titres, cote: function () { return large.matches; }, perdu: renoncer });
+      fond.classList.add('prete');
+      lire();
+      monde.marche(visible && !document.hidden);
+    }).catch(renoncer);
+    window.addEventListener('scroll', lire, { passive: true });
+    window.addEventListener('resize', function () { if (monde) monde.taille(); lire(); });
+    document.addEventListener('visibilitychange', function () { if (monde) monde.marche(visible && !document.hidden); });
+    new IntersectionObserver(function (e) {
+      visible = e[0].isIntersecting;
+      if (monde) monde.marche(visible && !document.hidden);
+    }).observe(s);
+    if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+      s.addEventListener('pointermove', function (e) { if (monde) monde.souris(e.clientX / innerWidth * 2 - 1, e.clientY / innerHeight * 2 - 1); });
+    }
+    lire();
+  }
+
+  // Avancement 0 à 1 d'un élément entre deux hauteurs d'écran, relu au défilement.
+  function suivre(e, debut, fin, action) {
+    var attente = false;
+    function lire() {
+      attente = false;
+      var t = (innerHeight * debut - e.getBoundingClientRect().top) / (innerHeight * (debut - fin));
+      action(Math.max(0, Math.min(1, t)));
+    }
+    function demander() { if (!attente) { attente = true; requestAnimationFrame(lire); } }
+    window.addEventListener('scroll', demander, { passive: true });
+    window.addEventListener('resize', demander);
+    lire();
+  }
+
+  // Accueil : en défilant, on avance dans la photo jusqu'à la porte du fond.
+  function percee() {
+    var zone = document.querySelector('.ouverture');
+    if (!zone) return;
+    var grille = zone.querySelector('.ouverture-grille'), photo = zone.querySelector('.ouverture-photo'), texte = zone.querySelector('.ouverture-texte');
+    var large = window.matchMedia('(min-width: 48.0625em) and (min-height: 30.0625em)');
+    zone.classList.add('percee');
+    function dessiner() {
+      var r = zone.getBoundingClientRect(), t;
+      if (r.bottom < -50) return;
+      if (large.matches) t = Math.max(0, Math.min(1, (zone.offsetTop + window.scrollY - zone.offsetTop) / Math.max(1, r.height - grille.offsetHeight)));
+      else t = Math.max(0, Math.min(1, (innerHeight * 0.45 - photo.parentNode.getBoundingClientRect().bottom + photo.offsetHeight) / photo.offsetHeight)) * 0.4;
+      var d = t * t * (3 - 2 * t);
+      photo.style.transform = d ? 'scale(' + (1 + d * 2.1).toFixed(4) + ')' : '';
+      photo.style.opacity = large.matches ? String(1 - Math.max(0, (t - 0.62) / 0.38)) : '';
+      texte.style.transform = large.matches && t ? 'translateX(' + (-d * 28).toFixed(2) + '%)' : '';
+      texte.style.opacity = large.matches ? String(Math.max(0, 1 - t * 2.4)) : '';
+      texte.style.visibility = large.matches && t > 0.45 ? 'hidden' : '';
+    }
+    var attente = false;
+    function demander() { if (!attente) { attente = true; requestAnimationFrame(function () { attente = false; dessiner(); }); } }
+    window.addEventListener('scroll', demander, { passive: true });
+    window.addEventListener('resize', demander);
+    dessiner();
+  }
+
+  // Photos : des lames verticales pivotent, comme des livres que l'on remet en rayon.
+  function lames() {
+    var N = 7;
+    var obs = new IntersectionObserver(function (entrees) {
+      entrees.forEach(function (x) {
+        if (!x.isIntersecting) return;
+        obs.unobserve(x.target);
+        var img = x.target.querySelector('img');
+        img.loading = 'eager';
+        function jouer() {
+          var pile = document.createElement('div');
+          pile.className = 'lames';
+          pile.setAttribute('aria-hidden', 'true');
+          for (var i = 0; i < N; i++) {
+            var lame = document.createElement('span'), copie = new Image();
+            copie.src = img.currentSrc || img.src;
+            copie.alt = '';
+            copie.style.left = -i * 100 + '%';
+            lame.style.transitionDelay = i * 0.09 + 's';
+            lame.appendChild(copie);
+            pile.appendChild(lame);
+          }
+          img.parentNode.appendChild(pile);
+          pile.offsetWidth;
+          pile.classList.add('tourne');
+          setTimeout(function () { x.target.classList.add('nette'); }, 1750);
+          setTimeout(function () { pile.remove(); }, 1900);
+        }
+        (img.decode ? img.decode() : Promise.resolve()).then(jouer, function () { x.target.classList.add('nette'); });
+      });
+    }, { threshold: 0.2 });
+    document.querySelectorAll('.cadre[data-rv]:not(.fixe)').forEach(function (c) { c.classList.add('a-lames'); obs.observe(c); });
+  }
+
+  function dossiers() {
+    document.querySelectorAll('.dossier').forEach(function (d) {
+      suivre(d, 0.92, 0.34, function (t) { d.style.setProperty('--t', t.toFixed(3)); });
+    });
+  }
+
+  // Un projecteur éclaire la dernière invitation ; il suit la souris, ou balaie au défilement.
+  function projecteurs() {
+    document.querySelectorAll('.projecteur').forEach(function (p) {
+      var souris = false;
+      suivre(p, 1, 0, function (t) { if (!souris) p.style.setProperty('--x', (8 + t * 62).toFixed(1) + '%'); });
+      p.addEventListener('pointermove', function (e) {
+        if (e.pointerType !== 'mouse') return;
+        souris = true;
+        p.style.setProperty('--x', ((e.clientX - p.getBoundingClientRect().left) / p.offsetWidth * 100).toFixed(1) + '%');
+      });
+      p.addEventListener('pointerleave', function () { souris = false; });
+    });
+  }
+
   // Balance en 3D : le défilement charge les plateaux, un domaine après l'autre.
   // Sans WebGL ou en économie de données, la section garde sa présentation simple.
   function justice() {
     var s = document.querySelector('.justice');
-    var reseau = navigator.connection || {};
-    if (!s || reseau.saveData || /2g/.test(reseau.effectiveType || '')) return;
-    try {
-      var essai = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true });
-      if (!essai) return;
-      var fin = essai.getExtension('WEBGL_lose_context');
-      if (fin) fin.loseContext();
-    } catch (e) { return; }
+    if (!s || !peut3d()) return;
     var grille = s.querySelector('.domaines-grille'), liste = s.querySelector('.domaines');
     var domaines = Array.prototype.slice.call(s.querySelectorAll('.domaine'));
     var toile = document.createElement('canvas');
@@ -208,8 +365,8 @@
     function charger() {
       if (demande) return;
       demande = true;
-      import('./balance3d.js').then(function (m) {
-        monde = m.creer(toile, { mobile: innerWidth < 800, libre: function () {
+      import('./scenes3d.js').then(function (m) {
+        monde = m.balance(toile, { mobile: innerWidth < 800, libre: function () {
           return (s.querySelector('.domaines-tete').getBoundingClientRect().top - grille.getBoundingClientRect().top) / grille.clientHeight;
         }, perdu: renoncer });
         toile.classList.add('prete');
