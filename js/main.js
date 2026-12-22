@@ -54,9 +54,10 @@
       if (Math.abs(y - avant) < 6) return;
       var menuOuvert = !!e.querySelector('.menu.ouvert');
       e.classList.toggle('cachee', y > avant && y > 260 && !menuOuvert && !e.contains(document.activeElement));
+      racine.classList.toggle('sans-entete', e.classList.contains('cachee'));
       avant = y;
     }, { passive: true });
-    e.addEventListener('focusin', function () { e.classList.remove('cachee'); });
+    e.addEventListener('focusin', function () { e.classList.remove('cachee'); racine.classList.remove('sans-entete'); });
   }
 
   // La barre du bas n'apparaît que si aucun bouton équivalent n'est à l'écran.
@@ -195,7 +196,7 @@
     var monde = null, visible = true;
 
     function lire() {
-      var bande = large.matches ? 0 : fond.offsetHeight;
+      var bande = large.matches ? 0 : fond.offsetHeight + (racine.classList.contains('sans-entete') ? 0 : 70);
       var y = bande + (innerHeight - bande) * 0.5, v = 0, ici = 0;
       var c = etapes.map(function (e) { var r = e.getBoundingClientRect(); if (r.top <= y) ici = etapes.indexOf(e); return r.top + r.height / 2; });
       for (var i = 0; i < c.length - 1; i++) {
