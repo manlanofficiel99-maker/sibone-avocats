@@ -200,7 +200,7 @@ ul,ol{list-style:none}
 .epinglee.visite{height:430svh;padding:0}
 .epinglee .visite-scene{position:sticky;top:0;height:100svh;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.75fr);gap:clamp(1.5rem,5vw,5rem);align-items:center;padding-block:clamp(4.8rem,12svh,7rem) clamp(1rem,6svh,4rem)}
 .epinglee .visite-photos{position:relative;display:block;height:100%;margin:0;overflow:hidden;border-radius:4px}
-.epinglee figure{position:absolute;inset:0;overflow:hidden;will-change:transform,opacity}
+.epinglee figure{position:absolute;inset:0;overflow:hidden;will-change:transform}
 .epinglee figure img{height:100%;aspect-ratio:auto;border-radius:0}
 .epinglee figure:first-child{display:grid;align-items:center;background:var(--noyer)}
 .epinglee figure:first-child img{height:auto;aspect-ratio:1060/610;border-radius:4px}
@@ -450,6 +450,15 @@ main{overflow-x:clip}
 
   /* Le lustre s'allume */
   .ouverture-photo img{animation:allumer 2.1s calc(var(--depart,0s) + .25s) backwards}
+  .anim .ouverture-photo:not(.simple)>img{opacity:0}
+  .anim .ouverture-photo.repos>img{opacity:1;animation:none}
+  .repos .bandes{visibility:hidden}
+  .bandes{position:absolute;inset:2px 0 0 2px;overflow:hidden;animation:allumer 2.1s calc(var(--depart,0s) + .7s) backwards}
+  .bandes span{position:absolute;inset:0;animation:coulisser-bas 1.25s cubic-bezier(.7,0,.15,1) var(--depart,0s) backwards}
+  .bandes span:nth-child(even){animation-name:coulisser-haut}
+  .bandes span:nth-child(2){animation-delay:calc(var(--depart,0s) + .09s)}.bandes span:nth-child(3){animation-delay:calc(var(--depart,0s) + .18s)}
+  .bandes span:nth-child(4){animation-delay:calc(var(--depart,0s) + .27s)}.bandes span:nth-child(5){animation-delay:calc(var(--depart,0s) + .36s)}
+  .ouverture-photo .bandes img{inset:0;width:100%;height:100%;max-width:none;animation:none}
   .ouverture-photo::after{animation:halo 2.1s calc(var(--depart,0s) + .25s) backwards}
 
   /* Première arrivée : les portes du cabinet s'ouvrent */
@@ -530,7 +539,9 @@ main{overflow-x:clip}
 @keyframes lustrer{from{background-position:100% 0}to{background-position:22% 0}}
 @keyframes sortir{to{transform:translateY(4rem);opacity:.15}}
 @keyframes rideau{from{clip-path:inset(100% 0 0 0)}to{clip-path:inset(0)}}
-@keyframes reculer{to{transform:scale(.96);filter:brightness(.45)}}
+@keyframes reculer{to{filter:brightness(.45)}}
+@keyframes coulisser-bas{from{transform:translateY(-101%)}}
+@keyframes coulisser-haut{from{transform:translateY(101%)}}
 @keyframes monter{from{transform:translateY(115%) rotate(4deg)}}
 @keyframes apparaitre{from{opacity:0;transform:translateY(1.1rem)}}
 @keyframes allumer{0%,22%{filter:brightness(.2) saturate(.55)}34%{filter:brightness(.62) saturate(.8)}44%{filter:brightness(.36) saturate(.65)}100%{filter:none}}

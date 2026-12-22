@@ -21,7 +21,7 @@
     formulaire();
     entete();
     barre();
-    if (racine.classList.contains('anim')) { revelations(); plaques(); document.querySelectorAll('.balance').forEach(balance); visite(); lampes(); ouverture(); lames(); dossiers(); projecteurs(); aimants(); }
+    if (racine.classList.contains('anim')) { revelations(); plaques(); document.querySelectorAll('.balance').forEach(balance); visite(); lampes(); ouverture(); bandes(); lames(); dossiers(); projecteurs(); aimants(); }
   });
 
   function menu() {
@@ -244,6 +244,45 @@
     lire();
   }
 
+  // Photo d'accueil : cinq bandes coulissent pour la composer, puis s'écartent au défilement. Aucun zoom.
+  function bandes() {
+    var photo = document.querySelector('.ouverture-photo');
+    if (!photo) return;
+    var img = photo.querySelector('img'), N = 5;
+    function poser() {
+      var pile = document.createElement('div'), liste = [];
+      pile.className = 'bandes';
+      pile.setAttribute('aria-hidden', 'true');
+      for (var i = 0; i < N; i++) {
+        var b = document.createElement('span'), copie = new Image();
+        copie.src = img.currentSrc || img.src;
+        copie.alt = '';
+        b.style.clipPath = 'inset(0 ' + (i === N - 1 ? '0' : 'calc(' + (80 - i * 20) + '% - 1px)') + ' 0 ' + i * 20 + '%)';
+        b.appendChild(copie);
+        pile.appendChild(b);
+        liste.push(b);
+      }
+      img.after(pile);
+      photo.classList.add('en-bandes');
+      // Bandes en place et page en haut : on montre la photo d'un seul tenant, sans raccord.
+      var fini = false;
+      pile.addEventListener('animationend', function (e) { if (e.target === pile) { fini = true; lire(); } });
+      function lire() {
+        var r = photo.getBoundingClientRect();
+        var depart = Math.min(r.top + window.scrollY, innerHeight * 0.25);
+        var t = Math.max(0, Math.min(1, (depart - r.top) / r.height));
+        photo.classList.toggle('repos', fini && !t);
+        liste.forEach(function (b, i) { b.style.translate = t ? '0 ' + ((i % 2 ? 1 : -1) * t * (62 + i * 6)).toFixed(2) + '%' : ''; });
+      }
+      var attente = false;
+      function demander() { if (!attente) { attente = true; requestAnimationFrame(function () { attente = false; lire(); }); } }
+      window.addEventListener('scroll', demander, { passive: true });
+      window.addEventListener('resize', demander);
+      lire();
+    }
+    (img.decode ? img.decode() : Promise.resolve()).then(poser, function () { photo.classList.add('simple'); });
+  }
+
   // Photos : des lames verticales pivotent, comme des livres que l'on remet en rayon.
   function lames() {
     var N = 7;
@@ -375,20 +414,20 @@
     lire();
   }
 
-  // Visite : chaque photo grandit jusqu'à être traversée et découvre la pièce suivante.
+  // Visite : chaque pièce glisse par-dessus la précédente. Aucun zoom.
   function visite() {
     var v = document.querySelector('.visite');
     if (!v) return;
     var photos = Array.prototype.slice.call(v.querySelectorAll('figure'));
     var etapes = Array.prototype.slice.call(v.querySelectorAll('.visite-etapes li'));
-    var origines = ['56% 58%', '57% 56%', '76% 62%', '50% 50%'];
     var nom = document.createElement('p');
     nom.className = 'visite-nom';
     nom.setAttribute('aria-hidden', 'true');
     v.querySelector('.visite-texte').appendChild(nom);
     v.classList.add('epinglee');
-    photos.forEach(function (p, i) { p.style.zIndex = String(photos.length - i); p.style.transformOrigin = origines[i]; });
+    photos.forEach(function (p, i) { p.style.zIndex = String(i + 1); });
     var attente = false, total = -1, avantT = 0;
+    function glisse(x) { var t = Math.max(0, Math.min(1, x / 0.45)); return t * t * (3 - 2 * t); }
     function dessiner(t) {
       attente = false;
       var r = v.getBoundingClientRect();
@@ -400,12 +439,10 @@
       total = total < 0 || Math.abs(but - total) < 0.002 ? but : total + (but - total) * (1 - Math.exp(-dt * 9));
       if (total !== but) demander();
       photos.forEach(function (p, i) {
-        var t = i === photos.length - 1 ? 0 : Math.max(0, Math.min(1, (total - i - 0.45) / 0.55));
-        var doux = t * t * (3 - 2 * t);
-        var avant = i === 0 ? 1 : Math.max(0, Math.min(1, (total - i + 0.55) / 0.55));
-        p.style.transform = 'scale(' + ((1.12 - 0.12 * avant) * (1 + doux * doux * 2.2)).toFixed(4) + ')';
-        p.style.opacity = String(1 - Math.max(0, (doux - 0.35) / 0.65));
-        p.style.visibility = doux >= 1 || total < i - 0.55 ? 'hidden' : 'visible';
+        // entree : la photo arrive par la droite ; sortie : la suivante la recouvre.
+        var entree = i === 0 ? 1 : glisse(total - i + 0.45), sortie = i === photos.length - 1 ? 0 : glisse(total - i - 0.55);
+        p.style.transform = 'translate3d(' + ((1 - entree) * 101 - sortie * 30).toFixed(2) + '%,0,0)';
+        p.style.visibility = entree <= 0 || sortie >= 1 ? 'hidden' : 'visible';
       });
       var ici = Math.min(photos.length - 1, Math.floor(total + 0.21));
       etapes.forEach(function (e, i) {
